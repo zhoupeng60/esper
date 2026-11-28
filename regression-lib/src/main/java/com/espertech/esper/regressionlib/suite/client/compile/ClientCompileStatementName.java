@@ -49,6 +49,11 @@ public class ClientCompileStatementName {
             env.deploy(compiled);
             env.assertStatement("hello", statement -> assertEquals("hello", statement.getName()));
             env.undeployAll();
+
+            env.compileDeploy("@name('http://localhost:8077/root/${stream}/${value}') select * from SupportBean");
+            env.assertStatement("http://localhost:8077/root/${stream}/${value}", statement ->
+                assertEquals("http://localhost:8077/root/${stream}/${value}", statement.getName()));
+            env.undeployAll();
         }
 
         public EnumSet<RegressionFlag> flags() {

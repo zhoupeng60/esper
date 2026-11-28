@@ -98,7 +98,7 @@ public class CompilerHelperFAFProvider {
         compilerState.add(walkResult.getClassesInlined().getBytes());
 
         EPCompiledManifest manifest;
-        String classPostfix = IdentifierUtil.getIdentifierMayStartNumeric(statementName);
+        String classPostfix = IdentifierUtil.getClassIdentifierMayStartNumeric(statementName);
 
         FAFQueryMethodForge query;
         if (specCompiled.getRaw().getInsertIntoDesc() != null) {

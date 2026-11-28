@@ -17,10 +17,8 @@ import com.espertech.esper.common.client.json.minimaljson.JsonObject;
 import com.espertech.esper.runtime.client.EPRuntime;
 import com.espertech.esper.runtime.client.EPRuntimeProvider;
 import com.espertech.esper.runtime.client.EPStatement;
-import com.espertech.esper.runtime.client.plugin.PluginLoader;
 import com.espertech.esper.runtime.client.scopetest.SupportUpdateListener;
 import com.espertech.esper.runtime.client.util.InputAdapter;
-import com.espertech.esper.runtime.internal.kernel.service.EPRuntimeSPI;
 import com.espertech.esperio.jms.SpringContext;
 import com.espertech.esperio.jms.SpringContextLoader;
 import com.espertech.esperio.support.util.SupportSerializableBean;
@@ -34,6 +32,7 @@ import static com.espertech.esperio.support.util.SupportCompileUtil.compileDeplo
 
 public class TestJMSSpringInputAdapter extends TestCase {
     private SupportJMSSender jmsSender;
+    private EPRuntime runtime;
 
     public void setUp() {
         jmsSender = new SupportJMSSender();
@@ -41,13 +40,19 @@ public class TestJMSSpringInputAdapter extends TestCase {
     }
 
     public void tearDown() {
-        jmsSender.destroy();
+        try {
+            if (runtime != null) {
+                runtime.destroy();
+            }
+        } finally {
+            jmsSender.destroy();
+        }
     }
 
     public void testSerializable() throws Exception {
         Configuration config = getCommonConfig();
         config.getCommon().addEventType(SupportSerializableBean.class);
-        EPRuntime runtime = EPRuntimeProvider.getRuntime(this.getClass().getName() + "_testSerializable", config);
+        runtime = EPRuntimeProvider.getRuntime(this.getClass().getName() + "_testSerializable", config);
 
         EPStatement statement = compileDeploy(runtime, "select * from SupportSerializableBean").getStatements()[0];
         SupportUpdateListener listener = new SupportUpdateListener();
@@ -61,9 +66,6 @@ public class TestJMSSpringInputAdapter extends TestCase {
         Thread.sleep(200);
         assertEquals("x2", listener.assertOneGetNewAndReset().get("theString"));
 
-        EPRuntimeSPI spi = (EPRuntimeSPI) runtime;
-        PluginLoader loader = (PluginLoader) spi.getContext().lookup("plugin-loader/MyLoader");
-        loader.destroy();
     }
 
     public void testMap() throws Exception {
@@ -75,7 +77,7 @@ public class TestJMSSpringInputAdapter extends TestCase {
         typeProps.put("prop2", int.class);
         config.getCommon().addEventType("MyMapType", typeProps);
 
-        EPRuntime runtime = EPRuntimeProvider.getRuntime(this.getClass().getName() + "_testMap", config);
+        runtime = EPRuntimeProvider.getRuntime(this.getClass().getName() + "_testMap", config);
 
         EPStatement statement = compileDeploy(runtime, "select * from MyMapType").getStatements()[0];
         SupportUpdateListener listener = new SupportUpdateListener();
@@ -100,7 +102,7 @@ public class TestJMSSpringInputAdapter extends TestCase {
 
     public void testJSON() throws Exception {
         Configuration config = getCommonConfig();
-        EPRuntime runtime = EPRuntimeProvider.getRuntime(this.getClass().getName() + "_testJson", config);
+        runtime = EPRuntimeProvider.getRuntime(this.getClass().getName() + "_testJson", config);
         compileDeploy(runtime, "@public @buseventtype create json schema MyJsonType(prop1 string, prop2 int)");
 
         EPStatement statement = compileDeploy(runtime, "select * from MyJsonType").getStatements()[0];

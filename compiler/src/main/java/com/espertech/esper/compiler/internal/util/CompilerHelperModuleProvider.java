@@ -107,7 +107,7 @@ public class CompilerHelperModuleProvider {
 
     private static EPCompiledManifest compileToBytes(CompilerAbstraction compilerAbstraction, CompilerAbstractionClassCollection compilationState, List<Compilable> compilables, String optionalModuleName, Map<ModuleProperty, Object> moduleProperties, ModuleCompileTimeServices compileTimeServices, CompilerOptions compilerOptions, CompilerPath path) throws EPCompileException {
         String moduleAssignedName = optionalModuleName == null ? UUID.randomUUID().toString() : optionalModuleName;
-        String moduleIdentPostfix = IdentifierUtil.getIdentifierMayStartNumeric(moduleAssignedName);
+        String moduleIdentPostfix = IdentifierUtil.getClassIdentifierMayStartNumeric(moduleAssignedName);
 
         // compile each statement
         List<String> statementClassNames = new ArrayList<>();

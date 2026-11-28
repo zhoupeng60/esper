@@ -37,6 +37,11 @@ public class TestIdentifierUtil extends TestCase {
         assertDiff("a46b", "a.b");
     }
 
+    public void testClassIdentifier() {
+        assertEquals("36", IdentifierUtil.getClassIdentifierMayStartNumeric("$"));
+        assertEquals("a36b46c", IdentifierUtil.getClassIdentifierMayStartNumeric("a$b.c"));
+    }
+
     private void assertDiff(String expected, String input) {
         assertEquals(expected, IdentifierUtil.getIdentifierMayStartNumeric(input));
     }
