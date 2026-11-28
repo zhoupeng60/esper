@@ -139,13 +139,14 @@ public class TestAMQPGraphs extends TestCase {
         Thread runner = new Thread(runnable);
         runner.start();
 
-        receiverHelper.getWaitReceived(3);
-        assertion.accept(receiverHelper.getReceived());
-
-        runner.interrupt();
-        runner.join();
-
-        df.cancel();
+        try {
+            receiverHelper.getWaitReceived(3);
+            assertion.accept(receiverHelper.getReceived());
+        } finally {
+            runner.interrupt();
+            runner.join();
+            df.cancel();
+        }
     }
 
     private Map[] toMapArray(List<Object> rows) {
@@ -190,7 +191,7 @@ public class TestAMQPGraphs extends TestCase {
 
     public static class ReceiverHelper implements AMQPSupportReceiveCallback {
         private final Function<byte[], Object> deserializer;
-        private List<Object> received = new ArrayList<Object>();
+        private List<Object> received = new java.util.concurrent.CopyOnWriteArrayList<>();
 
         public ReceiverHelper(Function<byte[], Object> deserializer) {
             this.deserializer = deserializer;
@@ -206,11 +207,16 @@ public class TestAMQPGraphs extends TestCase {
         }
 
         public List<Object> getWaitReceived(int numEvents) {
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
             while (received.size() < numEvents) {
+                if (System.nanoTime() >= deadline) {
+                    throw new AssertionError("Timed out waiting for " + numEvents + " AMQP messages; received " + received.size());
+                }
                 try {
                     Thread.sleep(100);
                 } catch (InterruptedException e) {
-                    e.printStackTrace();
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError("Interrupted while waiting for AMQP messages", e);
                 }
             }
             return received;

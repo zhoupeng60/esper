@@ -12,9 +12,17 @@ package com.espertech.esper.common.internal.bytecodemodel.util;
 
 public class IdentifierUtil {
     public static String getIdentifierMayStartNumeric(String str) {
+        return getIdentifierMayStartNumeric(str, true);
+    }
+
+    public static String getClassIdentifierMayStartNumeric(String str) {
+        return getIdentifierMayStartNumeric(str, false);
+    }
+
+    private static String getIdentifierMayStartNumeric(String str, boolean allowDollar) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < str.length(); i++) {
-            if (Character.isJavaIdentifierPart(str.charAt(i)))
+            if ((allowDollar || str.charAt(i) != '$') && Character.isJavaIdentifierPart(str.charAt(i)))
                 sb.append(str.charAt(i));
             else
                 sb.append((int) str.charAt(i));

@@ -161,7 +161,7 @@ public class CompilerHelperStatementProvider {
             StatementRawInfo statementRawInfo = new StatementRawInfo(statementNumber, statementName, annotations, statementType, contextDescriptor, raw.getIntoTableSpec() == null ? null : raw.getIntoTableSpec().getName(), compilable, optionalModuleName);
             StatementSpecCompiledDesc compiledDesc = StatementRawCompiler.compile(raw, compilable, false, false, annotations, subselectNodes, tableAccessNodes, statementRawInfo, compileTimeServices);
             StatementSpecCompiled specCompiled = compiledDesc.getCompiled();
-            String statementIdentPostfix = IdentifierUtil.getIdentifierMayStartNumeric(statementName);
+            String statementIdentPostfix = IdentifierUtil.getClassIdentifierMayStartNumeric(statementName);
 
             // get compile-time user object
             Serializable userObjectCompileTime = null;

@@ -25,7 +25,7 @@ public class AMQPSupportReceiveRunnable implements Runnable {
     private final long waitMSecNextMsg;
     private final AMQPSupportReceiveCallback callback;
 
-    private boolean shutdown;
+    private volatile boolean shutdown;
 
     public AMQPSupportReceiveRunnable(String hostName, String queueName, long waitMSecNextMsg, AMQPSupportReceiveCallback callback) {
         this.hostName = hostName;
@@ -38,32 +38,29 @@ public class AMQPSupportReceiveRunnable implements Runnable {
         try {
             ConnectionFactory factory = new ConnectionFactory();
             factory.setHost(hostName);
-            Connection connection = factory.newConnection();
-            Channel channel = connection.createChannel();
+            try (Connection connection = factory.newConnection();
+                 Channel channel = connection.createChannel()) {
 
-            // java.lang.String queue, boolean durable, boolean exclusive, boolean autoDelete, java.util.Map<java.lang.String,java.lang.Object> arguments
-            channel.queueDeclare(queueName, false, false, true, null);
+                channel.queueDeclare(queueName, false, false, true, null);
+                log.info("Start receiving messages");
 
-            log.info("Start receiving messages");
+                QueueingConsumer consumer = new QueueingConsumer(channel);
+                channel.basicConsume(queueName, true, consumer);
 
-            QueueingConsumer consumer = new QueueingConsumer(channel);
-            channel.basicConsume(queueName, true, consumer);
-
-            int count = 0;
-            while (true) {
-                final QueueingConsumer.Delivery msg = consumer.nextDelivery(waitMSecNextMsg);
-                if (msg == null) {
-                    continue;
+                int count = 0;
+                while (!isShutdown()) {
+                    final QueueingConsumer.Delivery msg = consumer.nextDelivery(waitMSecNextMsg);
+                    if (msg == null) {
+                        continue;
+                    }
+                    callback.handleMessage(msg.getBody());
+                    count++;
                 }
-                final byte[] bytes = msg.getBody();
-                callback.handleMessage(bytes);
 
-                if (isShutdown()) {
-                    break;
-                }
+                log.info("Completed receiving messages: " + count + " messages");
             }
-
-            log.info("Completed publishing messages: " + count + " messages");
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
         } catch (Exception ex) {
             log.error("Error attaching to AMQP: " + ex.getMessage(), ex);
         }

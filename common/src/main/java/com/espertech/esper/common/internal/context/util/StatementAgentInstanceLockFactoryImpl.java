@@ -35,7 +35,8 @@ public class StatementAgentInstanceLockFactoryImpl implements StatementAgentInst
             throw new UnsupportedOperationException("Operation not available for statement type " + statementType);
         }
         boolean foundNoLock = AnnotationUtil.hasAnnotation(annotations, NoLock.class);
-        if (disableLocking || foundNoLock || stateless) {
+        // Partition startup registers filters before the view chain is fully initialized.
+        if (disableLocking || foundNoLock || (stateless && cpid == -1)) {
             return new StatementAgentInstanceLockNoLockImpl(statementName);
         }
         if (!lockLogging) {

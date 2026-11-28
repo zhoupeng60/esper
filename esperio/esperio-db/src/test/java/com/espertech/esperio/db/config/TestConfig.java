@@ -38,7 +38,9 @@ public class TestConfig extends TestCase {
         ConfigurationCommonDBRef connection = config.getJdbcConnections().get("db1");
         ConfigurationCommonDBRef.DataSourceConnection dsDef = (ConfigurationCommonDBRef.DataSourceConnection) connection.getConnectionFactoryDesc();
         assertEquals("java:comp/env/jdbc/mydb", dsDef.getContextLookupName());
-        assertEquals("{java.naming.provider.url=iiop://localhost:1050, java.naming.factory.initial=com.myclass.CtxFactory}", dsDef.getEnvProperties().toString());
+        assertEquals(2, dsDef.getEnvProperties().size());
+        assertEquals("iiop://localhost:1050", dsDef.getEnvProperties().getProperty("java.naming.provider.url"));
+        assertEquals("com.myclass.CtxFactory", dsDef.getEnvProperties().getProperty("java.naming.factory.initial"));
         assertNull(connection.getConnectionSettings().getAutoCommit());
         assertNull(connection.getConnectionSettings().getCatalog());
         assertNull(connection.getConnectionSettings().getReadOnly());
@@ -65,7 +67,10 @@ public class TestConfig extends TestCase {
         assertEquals("jdbc:mysql://localhost/test?user=root&password=welcome", dmDef.getUrl());
         assertEquals("myuser", dmDef.getOptionalUserName());
         assertEquals("mypassword", dmDef.getOptionalPassword());
-        assertEquals("{user=myuser, password=mypassword, somearg=someargvalue}", dmDef.getOptionalProperties().toString());
+        assertEquals(3, dmDef.getOptionalProperties().size());
+        assertEquals("myuser", dmDef.getOptionalProperties().getProperty("user"));
+        assertEquals("mypassword", dmDef.getOptionalProperties().getProperty("password"));
+        assertEquals("someargvalue", dmDef.getOptionalProperties().getProperty("somearg"));
         assertEquals(null, connection.getConnectionSettings().getAutoCommit());
         assertEquals(null, connection.getConnectionSettings().getCatalog());
         assertEquals(null, connection.getConnectionSettings().getReadOnly());

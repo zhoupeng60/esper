@@ -28,13 +28,20 @@ import static com.espertech.esperio.support.util.SupportCompileUtil.compileDeplo
 
 public class TestJMSSpringOutputAdapter extends TestCase {
     private SupportJMSReceiver jmsReceiver;
+    private EPRuntime runtime;
 
     public void setUp() {
         jmsReceiver = new SupportJMSReceiver();
     }
 
     public void tearDown() {
-        jmsReceiver.destroy();
+        try {
+            if (runtime != null) {
+                runtime.destroy();
+            }
+        } finally {
+            jmsReceiver.destroy();
+        }
     }
 
     public void testOutputAdapter() throws Exception {
@@ -52,7 +59,7 @@ public class TestJMSSpringOutputAdapter extends TestCase {
         Properties props = new Properties();
         props.put(SpringContext.CLASSPATH_CONTEXT, "regression/jms_regression_output_spring.xml");
         config.getRuntime().addPluginLoader("MyLoader", SpringContextLoader.class.getName(), props);
-        EPRuntime runtime = EPRuntimeProvider.getRuntime(this.getClass().getName() + "_testOutputAdapter", config);
+        runtime = EPRuntimeProvider.getRuntime(this.getClass().getName() + "_testOutputAdapter", config);
 
         compileDeploy(runtime, "insert into MyOutputStream select theString as prop1, '>' || theString || '<' as prop2 from SupportSerializableBean");
 

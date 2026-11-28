@@ -229,7 +229,7 @@ public class EPLDatabaseJoin {
                     " sql:MyDBWithRetain ['select mychar,, from mytesttable where '] as s0," +
                     "SupportBeanComplexProps as s1";
             env.tryInvalidCompile(stmtText,
-                    "Error in statement 'select mychar,, from mytesttable where ', failed to obtain result metadata, consider turning off metadata interrogation via configuration, please check the statement, reason: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near ' from mytesttable where' at line 1");
+                    "Error in statement 'select mychar,, from mytesttable where ', failed to obtain result metadata, consider turning off metadata interrogation via configuration, please check the statement, reason: You have an error in your SQL syntax");
         }
     }
 

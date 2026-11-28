@@ -12,6 +12,7 @@ package com.espertech.esperio.db;
 
 import com.espertech.esper.common.client.configuration.Configuration;
 import com.espertech.esper.common.client.configuration.common.ConfigurationCommonDBRef;
+import com.espertech.esper.common.client.EventBean;
 import com.espertech.esper.common.client.scopetest.EPAssertionUtil;
 import com.espertech.esper.runtime.client.EPRuntime;
 import com.espertech.esper.runtime.client.EPRuntimeProvider;
@@ -24,6 +25,7 @@ import junit.framework.TestCase;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 import static com.espertech.esperio.db.SupportCompileUtil.compileDeploy;
 
@@ -70,19 +72,30 @@ public class TestDBAdapterUpsert extends TestCase {
 
         String[] fields = "key1,key2,value1,value2".split(",");
         EPStatement stmt = compileDeploy(runtime, "select * from sql:testdb ['select * from mytestupsert order by key1']").getStatements()[0];
-        EPAssertionUtil.assertPropsPerRow(stmt.iterator(), fields, new Object[][]{{"myk1", 10, "myv1", 20.2d}});
+        assertRowsEventually(stmt, fields, new Object[][]{{"myk1", 10, "myv1", 20.2d}});
 
         runtime.getEventService().sendEventBean(new SupportDBBean("myk2", 11, "myv2", 23.2d), "SupportDBBean");
-        Thread.sleep(500); // required since configured for threadpool exec
-        EPAssertionUtil.assertPropsPerRow(stmt.iterator(), fields, new Object[][]
+        assertRowsEventually(stmt, fields, new Object[][]
             {{"myk1", 10, "myv1", 20.2d}, {"myk2", 11, "myv2", 23.2d}});
 
         runtime.getEventService().sendEventBean(new SupportDBBean("myk3", null, null, null), "SupportDBBean");
-        Thread.sleep(500); // required since configured for threadpool exec
-        EPAssertionUtil.assertPropsPerRow(stmt.iterator(), fields, new Object[][]
+        assertRowsEventually(stmt, fields, new Object[][]
             {{"myk1", 10, "myv1", 20.2d}, {"myk2", 11, "myv2", 23.2d}, {"myk3", null, null, null}});
 
         dbAdapter.destroy();
+    }
+
+    private void assertRowsEventually(EPStatement stmt, String[] fields, Object[][] expected) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        EventBean[] rows;
+        do {
+            rows = EPAssertionUtil.iteratorToArray(stmt.iterator());
+            if (rows.length >= expected.length) {
+                break;
+            }
+            Thread.sleep(25);
+        } while (System.nanoTime() < deadline);
+        EPAssertionUtil.assertPropsPerRow(rows, fields, expected);
     }
 
     private Map<String, Object> getUpsertType() {
